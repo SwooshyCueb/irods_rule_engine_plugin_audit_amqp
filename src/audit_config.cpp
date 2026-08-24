@@ -9,6 +9,9 @@
 
 #include <boost/algorithm/string/predicate.hpp>
 
+#include <fmt/format.h>
+#include <fmt/compile.h>
+
 #include <nlohmann/json.hpp>
 
 #include <exception>
@@ -17,6 +20,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include <utility>
 
 // filesystem
 // clang-format off
@@ -55,7 +59,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 					{"log_message",
 					 fmt::format(FMT_COMPILE("{} absent from configuration. This will be a required setting in future "
 					                         "versions of the plugin"),
-								 KW_FAILSAFE_MODE)},
+					             KW_FAILSAFE_MODE)},
 				});
 				// clang-format on
 				failsafe_mode_ = defaults::failsafe_mode;
@@ -114,7 +118,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 				{"log_message", "Failed to compile pep regex"},
 				{"std::regex_error.what()", e.what()},
 				{"std::regex_error.code()", std::to_string(e.code())},
-				{KW_PEP_REGEX, new_pep_regex_str}
+				{KW_PEP_REGEX, new_pep_regex_str},
 			});
 			if (failsafe_mode_ == failsafe_mode::BLOCK_OPERATION) {
 				// discard previous value if we are to block operations
@@ -191,8 +195,8 @@ namespace irods::plugin::rule_engine::audit_amqp
 		}
 
 		test_mode_enabled_ = new_test_mode_enabled;
-		test_mode_log_path_prefix_ = new_test_mode_log_path_prefix;
-		amqp_config_ = new_amqp_config;
+		test_mode_log_path_prefix_ = std::move(new_test_mode_log_path_prefix);
+		amqp_config_ = std::move(new_amqp_config);
 
 		is_configured_ = true;
 		is_old_config_ = false;

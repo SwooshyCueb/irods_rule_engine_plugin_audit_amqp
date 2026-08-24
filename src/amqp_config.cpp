@@ -83,7 +83,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 							{"log_message",
 							 fmt::format(FMT_COMPILE("AMQP endpoint port must not exceed {}."),
 							             std::numeric_limits<std::uint16_t>::max())},
-							{KW_ENDPOINT_PORT, std::to_string(port)}
+							{KW_ENDPOINT_PORT, std::to_string(port)},
 						});
 						// clang-format on
 						return ERROR(SYS_CONFIG_FILE_ERR,
@@ -158,7 +158,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 				log_re::error({
 					{"rule_engine_plugin", rule_engine_name},
 					{irods::KW_CFG_INSTANCE_NAME, _re_instance_name},
-					{"log_message", errmsg}
+					{"log_message", errmsg},
 				});
 				// clang-format on
 				return ERROR(KEY_NOT_FOUND, errmsg);
@@ -172,7 +172,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 				{"log_message",
 				 fmt::format(FMT_COMPILE("Found {} configuration setting. This setting has been deprecated in favor "
 				                         "of {}, {}, and {} and will be ignored in future versions of the plugin."),
-				             KW_DEPRECATED_LOCATION, KW_ENDPOINTS, KW_USER, KW_PASSWORD)}
+				             KW_DEPRECATED_LOCATION, KW_ENDPOINTS, KW_USER, KW_PASSWORD)},
 			});
 			// clang-format on
 
@@ -539,6 +539,108 @@ namespace irods::plugin::rule_engine::audit_amqp
 			}
 		}
 
+		const auto timeout_wake_interval_cfg = _plugin_specific_configuration.find(KW_TIMEOUT_WAKE_INTERVAL);
+		if (timeout_wake_interval_cfg == _plugin_specific_configuration.end()) {
+			timeout_wake_interval_ = defaults::timeout_wake_interval;
+		}
+		else if (!timeout_wake_interval_cfg->is_null()) {
+			const auto timeout_wake_interval = timeout_wake_interval_cfg->get<nlohmann::json::number_unsigned_t>();
+			if (timeout_wake_interval > std::numeric_limits<std::chrono::milliseconds::rep>::max()) {
+				// clang-format off
+				log_re::error({
+					{"rule_engine_plugin", rule_engine_name},
+					{irods::KW_CFG_INSTANCE_NAME, _re_instance_name},
+					{"log_message",
+					 fmt::format(FMT_COMPILE("Timeout wake interval must not exceed {}."),
+					             std::numeric_limits<std::chrono::milliseconds::rep>::max())},
+					{KW_TIMEOUT_WAKE_INTERVAL, std::to_string(timeout_wake_interval)},
+				});
+				// clang-format on
+				return ERROR(SYS_CONFIG_FILE_ERR,
+				             fmt::format(FMT_COMPILE("Timeout wake interval greater than {}."),
+				                         std::numeric_limits<std::chrono::milliseconds::rep>::max()));
+			}
+			timeout_wake_interval_ =
+				std::chrono::milliseconds(static_cast<std::chrono::milliseconds::rep>(timeout_wake_interval));
+		}
+
+		const auto container_start_timeout_cfg = _plugin_specific_configuration.find(KW_CONTAINER_START_TIMEOUT);
+		if (container_start_timeout_cfg == _plugin_specific_configuration.end()) {
+			container_start_timeout_ = defaults::container_start_timeout;
+		}
+		else if (!container_start_timeout_cfg->is_null()) {
+			const auto container_start_timeout = container_start_timeout_cfg->get<nlohmann::json::number_unsigned_t>();
+			if (container_start_timeout > std::numeric_limits<std::chrono::milliseconds::rep>::max()) {
+				// clang-format off
+				log_re::error({
+					{"rule_engine_plugin", rule_engine_name},
+					{irods::KW_CFG_INSTANCE_NAME, _re_instance_name},
+					{"log_message",
+					 fmt::format(FMT_COMPILE("Container start timeout must not exceed {}."),
+					             std::numeric_limits<std::chrono::milliseconds::rep>::max())},
+					{KW_CONTAINER_START_TIMEOUT, std::to_string(container_start_timeout)},
+				});
+				// clang-format on
+				return ERROR(SYS_CONFIG_FILE_ERR,
+				             fmt::format(FMT_COMPILE("Container start timeout greater than {}."),
+				                         std::numeric_limits<std::chrono::milliseconds::rep>::max()));
+			}
+			container_start_timeout_ =
+				std::chrono::milliseconds(static_cast<std::chrono::milliseconds::rep>(container_start_timeout));
+		}
+
+		const auto container_stop_timeout_cfg = _plugin_specific_configuration.find(KW_CONTAINER_STOP_TIMEOUT);
+		if (container_stop_timeout_cfg == _plugin_specific_configuration.end()) {
+			container_stop_timeout_ = defaults::container_stop_timeout;
+		}
+		else if (!container_stop_timeout_cfg->is_null()) {
+			const auto container_stop_timeout = container_stop_timeout_cfg->get<nlohmann::json::number_unsigned_t>();
+			if (container_stop_timeout > std::numeric_limits<std::chrono::milliseconds::rep>::max()) {
+				// clang-format off
+				log_re::error({
+					{"rule_engine_plugin", rule_engine_name},
+					{irods::KW_CFG_INSTANCE_NAME, _re_instance_name},
+					{"log_message",
+					 fmt::format(FMT_COMPILE("Container stop timeout must not exceed {}."),
+					             std::numeric_limits<std::chrono::milliseconds::rep>::max())},
+					{KW_CONTAINER_STOP_TIMEOUT, std::to_string(container_stop_timeout)},
+				});
+				// clang-format on
+				return ERROR(SYS_CONFIG_FILE_ERR,
+				             fmt::format(FMT_COMPILE("Container stop timeout greater than {}."),
+				                         std::numeric_limits<std::chrono::milliseconds::rep>::max()));
+			}
+			container_stop_timeout_ =
+				std::chrono::milliseconds(static_cast<std::chrono::milliseconds::rep>(container_stop_timeout));
+		}
+
+		const auto container_thread_join_timeout_cfg =
+			_plugin_specific_configuration.find(KW_CONTAINER_THREAD_JOIN_TIMEOUT);
+		if (container_thread_join_timeout_cfg == _plugin_specific_configuration.end()) {
+			container_thread_join_timeout_ = defaults::container_stop_timeout;
+		}
+		else if (!container_thread_join_timeout_cfg->is_null()) {
+			const auto container_thread_join_timeout =
+				container_thread_join_timeout_cfg->get<nlohmann::json::number_unsigned_t>();
+			if (container_thread_join_timeout > std::numeric_limits<std::chrono::milliseconds::rep>::max()) {
+				// clang-format off
+				log_re::error({
+					{"rule_engine_plugin", rule_engine_name},
+					{irods::KW_CFG_INSTANCE_NAME, _re_instance_name},
+					{"log_message",
+					 fmt::format(FMT_COMPILE("Container thread join timeout must not exceed {}."),
+					             std::numeric_limits<std::chrono::milliseconds::rep>::max())},
+					{KW_CONTAINER_THREAD_JOIN_TIMEOUT, std::to_string(container_thread_join_timeout)},
+				});
+				// clang-format on
+				return ERROR(SYS_CONFIG_FILE_ERR,
+				             fmt::format(FMT_COMPILE("Container thread join timeout greater than {}."),
+				                         std::numeric_limits<std::chrono::milliseconds::rep>::max()));
+			}
+			container_thread_join_timeout_ =
+				std::chrono::milliseconds(static_cast<std::chrono::milliseconds::rep>(container_thread_join_timeout));
+		}
+
 		const auto max_frame_size_cfg = _plugin_specific_configuration.find(KW_CONNECTION_MAX_FRAME_SIZE);
 		if (max_frame_size_cfg == _plugin_specific_configuration.end()) {
 			connection_max_frame_size_ = defaults::connection_max_frame_size;
@@ -553,7 +655,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 					{"log_message",
 					 fmt::format(FMT_COMPILE("Max frame size must not exceed {}."),
 					             std::numeric_limits<std::uint32_t>::max())},
-					{KW_CONNECTION_MAX_FRAME_SIZE, std::to_string(max_frame_size)}
+					{KW_CONNECTION_MAX_FRAME_SIZE, std::to_string(max_frame_size)},
 				});
 				// clang-format on
 				return ERROR(SYS_CONFIG_FILE_ERR,
@@ -577,7 +679,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 					{"log_message",
 					 fmt::format(FMT_COMPILE("Max sessions must not exceed {}."),
 					             std::numeric_limits<std::uint16_t>::max())},
-					{KW_CONNECTION_MAX_SESSIONS, std::to_string(max_sessions)}
+					{KW_CONNECTION_MAX_SESSIONS, std::to_string(max_sessions)},
 				});
 				// clang-format on
 				return ERROR(SYS_CONFIG_FILE_ERR,
@@ -601,7 +703,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 					{"log_message",
 					 fmt::format(FMT_COMPILE("Idle timeout must not exceed {}."),
 					             std::numeric_limits<proton::duration::numeric_type>::max())},
-					{KW_CONNECTION_IDLE_TIMEOUT, std::to_string(idle_timeout)}
+					{KW_CONNECTION_IDLE_TIMEOUT, std::to_string(idle_timeout)},
 				});
 				// clang-format on
 				return ERROR(SYS_CONFIG_FILE_ERR,
@@ -633,7 +735,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 					{"log_message",
 					 fmt::format(FMT_COMPILE("Connection open timeout must not exceed {}."),
 					             std::numeric_limits<std::chrono::milliseconds::rep>::max())},
-					{KW_CONNECTION_OPEN_TIMEOUT, std::to_string(connection_open_timeout)}
+					{KW_CONNECTION_OPEN_TIMEOUT, std::to_string(connection_open_timeout)},
 				});
 				// clang-format on
 				return ERROR(SYS_CONFIG_FILE_ERR,
@@ -659,7 +761,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 					{"log_message",
 					 fmt::format(FMT_COMPILE("Connection close timeout must not exceed {}."),
 					             std::numeric_limits<std::chrono::milliseconds::rep>::max())},
-					{KW_CONNECTION_CLOSE_TIMEOUT, std::to_string(connection_close_timeout)}
+					{KW_CONNECTION_CLOSE_TIMEOUT, std::to_string(connection_close_timeout)},
 				});
 				// clang-format on
 				return ERROR(SYS_CONFIG_FILE_ERR,
@@ -684,7 +786,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 					{"log_message",
 					 fmt::format(FMT_COMPILE("Base reconnect delay must not exceed {}."),
 					             std::numeric_limits<proton::duration::numeric_type>::max())},
-					{KW_RECONNECT_BASE_DELAY, std::to_string(reconnect_delay)}
+					{KW_RECONNECT_BASE_DELAY, std::to_string(reconnect_delay)},
 				});
 				// clang-format on
 				return ERROR(SYS_CONFIG_FILE_ERR,
@@ -717,7 +819,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 					{"log_message",
 					 fmt::format(FMT_COMPILE("Max reconnect delay must not exceed {}."),
 					             std::numeric_limits<proton::duration::numeric_type>::max())},
-					{KW_RECONNECT_MAX_DELAY, std::to_string(reconnect_max_delay)}
+					{KW_RECONNECT_MAX_DELAY, std::to_string(reconnect_max_delay)},
 				});
 				// clang-format on
 				return ERROR(SYS_CONFIG_FILE_ERR,
@@ -741,7 +843,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 					{"log_message",
 					 fmt::format(FMT_COMPILE("Max reconnect attempts must not exceed {}."),
 					             std::numeric_limits<int>::max())},
-					{KW_RECONNECT_MAX_ATTEMPTS, std::to_string(reconnect_max_attempts)}
+					{KW_RECONNECT_MAX_ATTEMPTS, std::to_string(reconnect_max_attempts)},
 				});
 				// clang-format on
 				return ERROR(SYS_CONFIG_FILE_ERR,
@@ -1258,7 +1360,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 					{"log_message",
 					 fmt::format(FMT_COMPILE("Message send timeout must not exceed {}."),
 					             std::numeric_limits<std::chrono::milliseconds::rep>::max())},
-					{KW_MESSAGE_SEND_TIMEOUT, std::to_string(message_send_timeout)}
+					{KW_MESSAGE_SEND_TIMEOUT, std::to_string(message_send_timeout)},
 				});
 				// clang-format on
 				return ERROR(SYS_CONFIG_FILE_ERR,
@@ -1283,7 +1385,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 					{"log_message",
 					 fmt::format(FMT_COMPILE("Session open timeout must not exceed {}."),
 					             std::numeric_limits<std::chrono::milliseconds::rep>::max())},
-					{KW_SESSION_OPEN_TIMEOUT, std::to_string(session_open_timeout)}
+					{KW_SESSION_OPEN_TIMEOUT, std::to_string(session_open_timeout)},
 				});
 				// clang-format on
 				return ERROR(SYS_CONFIG_FILE_ERR,
@@ -1308,7 +1410,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 					{"log_message",
 					 fmt::format(FMT_COMPILE("Session close timeout must not exceed {}."),
 					             std::numeric_limits<std::chrono::milliseconds::rep>::max())},
-					{KW_SESSION_CLOSE_TIMEOUT, std::to_string(session_close_timeout)}
+					{KW_SESSION_CLOSE_TIMEOUT, std::to_string(session_close_timeout)},
 				});
 				// clang-format on
 				return ERROR(SYS_CONFIG_FILE_ERR,

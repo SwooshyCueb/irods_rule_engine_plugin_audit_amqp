@@ -160,6 +160,18 @@ The JSON block below represents all supported configuration options in `plugin_s
         "allow_insecure": true
     },
 
+    // How often, in milliseconds, to manually check on a Qpid Proton operation being waited for. 0
+    // means no manual checks.
+    // Optional. Default is 250.
+    "amqp_timeout_wake_interval": 250,
+    // Timeout in milliseconds for starting Qpid Proton container for AMQP operations. 0 meaans no
+    // timeout.
+    // Optional. Default is 1000.
+    "amqp_container_start_timeout": 1000,
+    // Timeout in milliseconds for stopping Qpid Proton container for AMQP operations. 0 meaans no
+    // timeout.
+    // Optional. Default is 1000.
+    "amqp_container_stop_timeout": 1000,
     // Maximum frame size for AMQP connection. Unlimited if unset.
     // Optional. Default is unset.
     "amqp_connection_max_frame_size": 65536,

@@ -104,3 +104,4 @@ endfunction()
 
 add_irods_unit_test(b64enc)
 add_irods_unit_test(config_load)
+add_irods_unit_test(int_interleave)

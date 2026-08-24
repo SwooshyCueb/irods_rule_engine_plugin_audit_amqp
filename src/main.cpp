@@ -167,7 +167,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 			log_re::error({
 				{"rule_engine_plugin", rule_engine_name},
 				{irods::KW_CFG_INSTANCE_NAME, _instance_name},
-				{"log_message", "Caught unknown exception"}
+				{"log_message", "Caught unknown exception"},
 			});
 			// clang-format on
 			error_state = ERROR(SYS_UNKNOWN_ERROR, "Unknown error during plugin setup.");
@@ -339,7 +339,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 			log_re::error({
 				{"rule_engine_plugin", rule_engine_name},
 				{irods::KW_CFG_INSTANCE_NAME, _instance_name},
-				{"log_message", "Caught unknown exception"}
+				{"log_message", "Caught unknown exception"},
 			});
 			// clang-format on
 			error_state = ERROR(SYS_UNKNOWN_ERROR, "Unknown error during plugin start.");
@@ -420,7 +420,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 			log_re::error({
 				{"rule_engine_plugin", rule_engine_name},
 				{irods::KW_CFG_INSTANCE_NAME, _instance_name},
-				{"log_message", "Caught unknown exception"}
+				{"log_message", "Caught unknown exception"},
 			});
 			// clang-format on
 			ret = ERROR(SYS_UNKNOWN_ERROR, "Unknown error during plugin stop.");
@@ -432,7 +432,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 			log_re::error({
 				{"rule_engine_plugin", rule_engine_name},
 				{irods::KW_CFG_INSTANCE_NAME, _instance_name},
-				{"log_message", "Error closing log_file_ofstream."}
+				{"log_message", "Error closing log_file_ofstream."},
 			});
 			// clang-format on
 		}
@@ -462,7 +462,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 				// clang-format off
 				log_re::error({
 					{"rule_engine_plugin", rule_engine_name},
-					{"log_message", "No pep_regex, but no error_state."}
+					{"log_message", "No pep_regex, but no error_state."},
 				});
 				// clang-format on
 				return ERROR(RE_RUNTIME_ERROR, "No pep_regex, but no error_state.");
@@ -510,7 +510,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 					{"rule_engine_plugin", rule_engine_name},
 					{irods::KW_CFG_INSTANCE_NAME, _instance_name},
 					{"rule_name", _rn},
-					{"log_message", "Plugin is in error state. Skipping audit."}
+					{"log_message", "Plugin is in error state. Skipping audit."},
 				});
 				// clang-format on
 				return CODE(RULE_ENGINE_CONTINUE);
@@ -520,7 +520,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 				{"rule_engine_plugin", rule_engine_name},
 				{irods::KW_CFG_INSTANCE_NAME, _instance_name},
 				{"rule_name", _rn},
-				{"log_message", "Plugin is in error state. Returning previous error."}
+				{"log_message", "Plugin is in error state. Returning previous error."},
 			});
 			// clang-format on
 			return error_state;
@@ -537,7 +537,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 				{irods::KW_CFG_INSTANCE_NAME, _instance_name},
 				{"rule_name", _rn},
 				{"log_message", "Could not get rule execution context (REI)"},
-				{"error_result", err.result()}
+				{"error_result", err.result()},
 			});
 			// clang-format on
 
@@ -563,7 +563,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 						{"rule_engine_plugin", rule_engine_name},
 						{irods::KW_CFG_INSTANCE_NAME, _instance_name},
 						{"rule_name", _rn},
-						{"log_message", "Skipping serialization of BytesBuf parameter"}
+						{"log_message", "Skipping serialization of BytesBuf parameter"},
 					});
 					// clang-format on
 					continue;
@@ -579,7 +579,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 						{irods::KW_CFG_INSTANCE_NAME, _instance_name},
 						{"rule_name", _rn},
 						{"log_message", "Failed to serialize argument"},
-						{"error_result", ret.result()}
+						{"error_result", ret.result()},
 					});
 					// clang-format on
 					continue;
@@ -653,7 +653,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 				{"rule_engine_plugin", rule_engine_name},
 				{irods::KW_CFG_INSTANCE_NAME, _instance_name},
 				{"rule_name", _rn},
-				{"log_message", "Caught unknown exception"}
+				{"log_message", "Caught unknown exception"},
 			});
 			// clang-format on
 			if (audit_config.failsafe_mode() == plugin_config::failsafe_mode::BLOCK_OPERATION) {

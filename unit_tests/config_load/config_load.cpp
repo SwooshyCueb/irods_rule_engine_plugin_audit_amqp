@@ -1,5 +1,8 @@
 #define CATCH_CONFIG_MAIN
 #define CATCH_CONFIG_CPP17_OPTIONAL
+#define CATCH_CONFIG_ENABLE_CHRONO_STRINGMAKER
+#define CATCH_CONFIG_ENABLE_OPTIONAL_STRINGMAKER
+#define CATCH_CONFIG_DISABLE_MATCHERS
 #include <catch2/catch_all.hpp>
 
 #include "irods/private/audit_amqp.hpp"
@@ -88,6 +91,10 @@ const nlohmann::json server_config_init = {
 						{audit_amqp::amqp_config::KW_SASL_MECHANISMS, nullptr},
 						{audit_amqp::amqp_config::KW_SASL_ALLOW_INSECURE, nullptr},
 					}},
+					{audit_amqp::amqp_config::KW_TIMEOUT_WAKE_INTERVAL, nullptr},
+					{audit_amqp::amqp_config::KW_CONTAINER_START_TIMEOUT, nullptr},
+					{audit_amqp::amqp_config::KW_CONTAINER_STOP_TIMEOUT, nullptr},
+					{audit_amqp::amqp_config::KW_CONTAINER_THREAD_JOIN_TIMEOUT, nullptr},
 					{audit_amqp::amqp_config::KW_CONNECTION_MAX_FRAME_SIZE, nullptr},
 					{audit_amqp::amqp_config::KW_CONNECTION_MAX_SESSIONS, nullptr},
 					{audit_amqp::amqp_config::KW_CONNECTION_IDLE_TIMEOUT, nullptr},
@@ -2939,6 +2946,322 @@ TEST_CASE("basic configuration loading")
 		CHECK(plugin_config.amqp_config().is_initialized());
 		REQUIRE(plugin_config.amqp_config().sasl_allow_insecure().has_value());
 		REQUIRE_FALSE(plugin_config.amqp_config().sasl_allow_insecure().value());
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} absent"), audit_amqp::amqp_config::KW_TIMEOUT_WAKE_INTERVAL))
+	{
+		psc_json.erase(psc_json.find(audit_amqp::amqp_config::KW_TIMEOUT_WAKE_INTERVAL));
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK(err.ok());
+		CHECK(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK(plugin_config.amqp_config().is_initialized());
+		REQUIRE(plugin_config.amqp_config().timeout_wake_interval() ==
+		        audit_amqp::amqp_config::defaults::timeout_wake_interval);
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} null"), audit_amqp::amqp_config::KW_TIMEOUT_WAKE_INTERVAL))
+	{
+		psc_json[audit_amqp::amqp_config::KW_TIMEOUT_WAKE_INTERVAL] = nullptr;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK(err.ok());
+		CHECK(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK(plugin_config.amqp_config().is_initialized());
+		REQUIRE(plugin_config.amqp_config().timeout_wake_interval() == std::chrono::milliseconds(0));
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} bad_type"), audit_amqp::amqp_config::KW_TIMEOUT_WAKE_INTERVAL))
+	{
+		psc_json[audit_amqp::amqp_config::KW_TIMEOUT_WAKE_INTERVAL] = false;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK_FALSE(err.ok());
+		CHECK(err.code() == KEY_TYPE_MISMATCH);
+		CHECK_FALSE(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK_FALSE(plugin_config.amqp_config().is_initialized());
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} populated"), audit_amqp::amqp_config::KW_TIMEOUT_WAKE_INTERVAL))
+	{
+		psc_json[audit_amqp::amqp_config::KW_TIMEOUT_WAKE_INTERVAL] = 600;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK(err.ok());
+		CHECK(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK(plugin_config.amqp_config().is_initialized());
+		REQUIRE(plugin_config.amqp_config().timeout_wake_interval() == std::chrono::milliseconds(600));
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} below_range"), audit_amqp::amqp_config::KW_TIMEOUT_WAKE_INTERVAL))
+	{
+		psc_json[audit_amqp::amqp_config::KW_TIMEOUT_WAKE_INTERVAL] = -10;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK_FALSE(err.ok());
+		CHECK(err.code() == SYS_CONFIG_FILE_ERR);
+		CHECK_FALSE(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK_FALSE(plugin_config.amqp_config().is_initialized());
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} above_range"), audit_amqp::amqp_config::KW_TIMEOUT_WAKE_INTERVAL))
+	{
+		psc_json[audit_amqp::amqp_config::KW_TIMEOUT_WAKE_INTERVAL] = too_big_for_ms;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK_FALSE(err.ok());
+		CHECK(err.code() == SYS_CONFIG_FILE_ERR);
+		CHECK_FALSE(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK_FALSE(plugin_config.amqp_config().is_initialized());
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} absent"), audit_amqp::amqp_config::KW_CONTAINER_START_TIMEOUT))
+	{
+		psc_json.erase(psc_json.find(audit_amqp::amqp_config::KW_CONTAINER_START_TIMEOUT));
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK(err.ok());
+		CHECK(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK(plugin_config.amqp_config().is_initialized());
+		REQUIRE(plugin_config.amqp_config().container_start_timeout() ==
+		        audit_amqp::amqp_config::defaults::container_start_timeout);
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} null"), audit_amqp::amqp_config::KW_CONTAINER_START_TIMEOUT))
+	{
+		psc_json[audit_amqp::amqp_config::KW_CONTAINER_START_TIMEOUT] = nullptr;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK(err.ok());
+		CHECK(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK(plugin_config.amqp_config().is_initialized());
+		REQUIRE(plugin_config.amqp_config().container_start_timeout() == std::chrono::milliseconds(0));
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} bad_type"), audit_amqp::amqp_config::KW_CONTAINER_START_TIMEOUT))
+	{
+		psc_json[audit_amqp::amqp_config::KW_CONTAINER_START_TIMEOUT] = false;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK_FALSE(err.ok());
+		CHECK(err.code() == KEY_TYPE_MISMATCH);
+		CHECK_FALSE(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK_FALSE(plugin_config.amqp_config().is_initialized());
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} populated"), audit_amqp::amqp_config::KW_CONTAINER_START_TIMEOUT))
+	{
+		psc_json[audit_amqp::amqp_config::KW_CONTAINER_START_TIMEOUT] = 600;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK(err.ok());
+		CHECK(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK(plugin_config.amqp_config().is_initialized());
+		REQUIRE(plugin_config.amqp_config().container_start_timeout() == std::chrono::milliseconds(600));
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} below_range"), audit_amqp::amqp_config::KW_CONTAINER_START_TIMEOUT))
+	{
+		psc_json[audit_amqp::amqp_config::KW_CONTAINER_START_TIMEOUT] = -10;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK_FALSE(err.ok());
+		CHECK(err.code() == SYS_CONFIG_FILE_ERR);
+		CHECK_FALSE(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK_FALSE(plugin_config.amqp_config().is_initialized());
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} above_range"), audit_amqp::amqp_config::KW_CONTAINER_START_TIMEOUT))
+	{
+		psc_json[audit_amqp::amqp_config::KW_CONTAINER_START_TIMEOUT] = too_big_for_ms;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK_FALSE(err.ok());
+		CHECK(err.code() == SYS_CONFIG_FILE_ERR);
+		CHECK_FALSE(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK_FALSE(plugin_config.amqp_config().is_initialized());
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} absent"), audit_amqp::amqp_config::KW_CONTAINER_STOP_TIMEOUT))
+	{
+		psc_json.erase(psc_json.find(audit_amqp::amqp_config::KW_CONTAINER_STOP_TIMEOUT));
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK(err.ok());
+		CHECK(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK(plugin_config.amqp_config().is_initialized());
+		REQUIRE(plugin_config.amqp_config().container_stop_timeout() ==
+		        audit_amqp::amqp_config::defaults::container_stop_timeout);
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} null"), audit_amqp::amqp_config::KW_CONTAINER_STOP_TIMEOUT))
+	{
+		psc_json[audit_amqp::amqp_config::KW_CONTAINER_STOP_TIMEOUT] = nullptr;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK(err.ok());
+		CHECK(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK(plugin_config.amqp_config().is_initialized());
+		REQUIRE(plugin_config.amqp_config().container_stop_timeout() == std::chrono::milliseconds(0));
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} bad_type"), audit_amqp::amqp_config::KW_CONTAINER_STOP_TIMEOUT))
+	{
+		psc_json[audit_amqp::amqp_config::KW_CONTAINER_STOP_TIMEOUT] = false;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK_FALSE(err.ok());
+		CHECK(err.code() == KEY_TYPE_MISMATCH);
+		CHECK_FALSE(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK_FALSE(plugin_config.amqp_config().is_initialized());
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} populated"), audit_amqp::amqp_config::KW_CONTAINER_STOP_TIMEOUT))
+	{
+		psc_json[audit_amqp::amqp_config::KW_CONTAINER_STOP_TIMEOUT] = 600;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK(err.ok());
+		CHECK(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK(plugin_config.amqp_config().is_initialized());
+		REQUIRE(plugin_config.amqp_config().container_stop_timeout() == std::chrono::milliseconds(600));
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} below_range"), audit_amqp::amqp_config::KW_CONTAINER_STOP_TIMEOUT))
+	{
+		psc_json[audit_amqp::amqp_config::KW_CONTAINER_STOP_TIMEOUT] = -10;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK_FALSE(err.ok());
+		CHECK(err.code() == SYS_CONFIG_FILE_ERR);
+		CHECK_FALSE(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK_FALSE(plugin_config.amqp_config().is_initialized());
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} above_range"), audit_amqp::amqp_config::KW_CONTAINER_STOP_TIMEOUT))
+	{
+		psc_json[audit_amqp::amqp_config::KW_CONTAINER_STOP_TIMEOUT] = too_big_for_ms;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK_FALSE(err.ok());
+		CHECK(err.code() == SYS_CONFIG_FILE_ERR);
+		CHECK_FALSE(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK_FALSE(plugin_config.amqp_config().is_initialized());
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} absent"), audit_amqp::amqp_config::KW_CONTAINER_THREAD_JOIN_TIMEOUT))
+	{
+		psc_json.erase(psc_json.find(audit_amqp::amqp_config::KW_CONTAINER_THREAD_JOIN_TIMEOUT));
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK(err.ok());
+		CHECK(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK(plugin_config.amqp_config().is_initialized());
+		REQUIRE(plugin_config.amqp_config().container_thread_join_timeout() ==
+		        audit_amqp::amqp_config::defaults::container_thread_join_timeout);
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} null"), audit_amqp::amqp_config::KW_CONTAINER_THREAD_JOIN_TIMEOUT))
+	{
+		psc_json[audit_amqp::amqp_config::KW_CONTAINER_THREAD_JOIN_TIMEOUT] = nullptr;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK(err.ok());
+		CHECK(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK(plugin_config.amqp_config().is_initialized());
+		REQUIRE(plugin_config.amqp_config().container_thread_join_timeout() == std::chrono::milliseconds(0));
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} bad_type"), audit_amqp::amqp_config::KW_CONTAINER_THREAD_JOIN_TIMEOUT))
+	{
+		psc_json[audit_amqp::amqp_config::KW_CONTAINER_THREAD_JOIN_TIMEOUT] = false;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK_FALSE(err.ok());
+		CHECK(err.code() == KEY_TYPE_MISMATCH);
+		CHECK_FALSE(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK_FALSE(plugin_config.amqp_config().is_initialized());
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} populated"), audit_amqp::amqp_config::KW_CONTAINER_THREAD_JOIN_TIMEOUT))
+	{
+		psc_json[audit_amqp::amqp_config::KW_CONTAINER_THREAD_JOIN_TIMEOUT] = 600;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK(err.ok());
+		CHECK(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK(plugin_config.amqp_config().is_initialized());
+		REQUIRE(plugin_config.amqp_config().container_thread_join_timeout() == std::chrono::milliseconds(600));
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} below_range"), audit_amqp::amqp_config::KW_CONTAINER_THREAD_JOIN_TIMEOUT))
+	{
+		psc_json[audit_amqp::amqp_config::KW_CONTAINER_THREAD_JOIN_TIMEOUT] = -10;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK_FALSE(err.ok());
+		CHECK(err.code() == SYS_CONFIG_FILE_ERR);
+		CHECK_FALSE(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK_FALSE(plugin_config.amqp_config().is_initialized());
+	}
+
+	SECTION(fmt::format(FMT_COMPILE("{} above_range"), audit_amqp::amqp_config::KW_CONTAINER_THREAD_JOIN_TIMEOUT))
+	{
+		psc_json[audit_amqp::amqp_config::KW_CONTAINER_THREAD_JOIN_TIMEOUT] = too_big_for_ms;
+		INFO("server config: " << server_config.dump(2));
+		irods::server_properties::instance().set_configuration(server_config);
+		const irods::error err = plugin_config.initialize(re_instance_name);
+		CHECK_FALSE(err.ok());
+		CHECK(err.code() == SYS_CONFIG_FILE_ERR);
+		CHECK_FALSE(plugin_config.is_configured());
+		CHECK_FALSE(plugin_config.is_old_config());
+		CHECK_FALSE(plugin_config.amqp_config().is_initialized());
 	}
 
 	SECTION(fmt::format(FMT_COMPILE("{} absent"), audit_amqp::amqp_config::KW_CONNECTION_MAX_FRAME_SIZE))

@@ -4,6 +4,8 @@
 #include "irods/private/audit_amqp.hpp"
 #include "irods/private/audit_b64enc.hpp"
 
+#include <chrono>
+#include <cstdint>
 #include <string>
 
 #include <nlohmann/json.hpp>
@@ -16,7 +18,7 @@ TEST_CASE("as-needed base64 encoding")
 
 	SECTION("valid strings")
 	{
-		auto check_valid_str = [&]() {
+		const auto check_valid_str = [&]{
 			// insert value
 			const std::uint64_t time_ms = irods::plugin::rule_engine::audit_amqp::ts_clock::now().time_since_epoch() /
 			                              std::chrono::milliseconds(1);
@@ -80,7 +82,7 @@ TEST_CASE("as-needed base64 encoding")
 	{
 		std::string b64val;
 
-		auto check_invalid_str = [&]() {
+		const auto check_invalid_str = [&]{
 			// insert value
 			const std::uint64_t time_ms = irods::plugin::rule_engine::audit_amqp::ts_clock::now().time_since_epoch() /
 			                              std::chrono::milliseconds(1);

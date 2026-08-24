@@ -13,6 +13,7 @@
 #include <optional>
 #include <regex>
 #include <string>
+#include <string_view>
 #include <type_traits>
 
 // filesystem
@@ -41,7 +42,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 		enum class failsafe_mode
 		{
 			BLOCK_OPERATION,
-			ALLOW_OPERATION
+			ALLOW_OPERATION,
 		};
 
 		/// \brief Class containing configuration defaults and fallbacks.
@@ -52,6 +53,11 @@ namespace irods::plugin::rule_engine::audit_amqp
 		{
 		  public:
 			defaults() = delete;
+			defaults(const defaults&) = delete;
+			defaults(defaults&&) = delete;
+			defaults& operator=(const defaults&) = delete;
+			defaults& operator=(defaults&&) = delete;
+			~defaults() = delete;
 
 			static constexpr const enum failsafe_mode failsafe_mode = failsafe_mode::BLOCK_OPERATION;
 
@@ -121,7 +127,7 @@ namespace irods::plugin::rule_engine::audit_amqp
 		std::regex::flag_type pep_regex_flags_;
 		std::optional<std::regex> pep_regex_;
 
-		bool test_mode_enabled_;
+		bool test_mode_enabled_{false};
 		fs::path test_mode_log_path_prefix_;
 
 		class amqp_config amqp_config_;

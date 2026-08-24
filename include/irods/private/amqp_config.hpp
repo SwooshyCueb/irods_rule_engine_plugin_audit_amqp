@@ -42,6 +42,11 @@ namespace irods::plugin::rule_engine::audit_amqp
 		{
 		  public:
 			defaults() = delete;
+			defaults(const defaults&) = delete;
+			defaults(defaults&&) = delete;
+			defaults& operator=(const defaults&) = delete;
+			defaults& operator=(defaults&&) = delete;
+			~defaults() = delete;
 
 			static constexpr const std::string_view primary_endpoint{"amqp://localhost:5672"};
 
@@ -50,6 +55,10 @@ namespace irods::plugin::rule_engine::audit_amqp
 			static constexpr const auto user = std::nullopt;
 			static constexpr const auto password = std::nullopt;
 
+			static constexpr const std::chrono::milliseconds timeout_wake_interval{250};
+			static constexpr const std::chrono::milliseconds container_start_timeout{1000};
+			static constexpr const std::chrono::milliseconds container_stop_timeout{1000};
+			static constexpr const std::chrono::milliseconds container_thread_join_timeout{1000};
 			static constexpr const std::optional<std::uint32_t> connection_max_frame_size = std::nullopt;
 			static constexpr const std::optional<std::uint16_t> connection_max_sessions = std::nullopt;
 			static constexpr const auto connection_idle_timeout = std::nullopt;
@@ -117,6 +126,10 @@ namespace irods::plugin::rule_engine::audit_amqp
 			user_ = std::nullopt;
 			password_ = std::nullopt;
 
+			timeout_wake_interval_ = std::chrono::milliseconds::zero();
+			container_start_timeout_ = std::chrono::milliseconds::zero();
+			container_stop_timeout_ = std::chrono::milliseconds::zero();
+			container_thread_join_timeout_ = std::chrono::milliseconds::zero();
 			connection_max_frame_size_ = std::nullopt;
 			connection_max_sessions_ = std::nullopt;
 			connection_idle_timeout_ = std::nullopt;
@@ -176,6 +189,10 @@ namespace irods::plugin::rule_engine::audit_amqp
 			user_ = defaults::user;
 			password_ = defaults::password;
 
+			timeout_wake_interval_ = defaults::timeout_wake_interval;
+			container_start_timeout_ = defaults::container_start_timeout;
+			container_stop_timeout_ = defaults::container_stop_timeout;
+			container_thread_join_timeout_ = defaults::container_thread_join_timeout;
 			connection_max_frame_size_ = defaults::connection_max_frame_size;
 			connection_max_sessions_ = defaults::connection_max_sessions;
 			connection_idle_timeout_ = defaults::connection_idle_timeout;
@@ -232,6 +249,10 @@ namespace irods::plugin::rule_engine::audit_amqp
 		[[nodiscard]] constexpr const std::string& path() const { return path_; }
 		[[nodiscard]] constexpr const std::optional<std::string>& user() const { return user_; }
 		[[nodiscard]] constexpr const std::optional<std::string>& password() const { return password_; }
+		[[nodiscard]] constexpr const std::chrono::milliseconds timeout_wake_interval() const { return timeout_wake_interval_; }
+		[[nodiscard]] constexpr const std::chrono::milliseconds container_start_timeout() const { return container_start_timeout_; }
+		[[nodiscard]] constexpr const std::chrono::milliseconds container_stop_timeout() const { return container_stop_timeout_; }
+		[[nodiscard]] constexpr const std::chrono::milliseconds container_thread_join_timeout() const { return container_thread_join_timeout_; }
 		[[nodiscard]] constexpr const std::optional<std::uint32_t>& connection_max_frame_size() const { return connection_max_frame_size_; }
 		[[nodiscard]] constexpr const std::optional<std::uint16_t>& connection_max_sessions() const { return connection_max_sessions_; }
 		[[nodiscard]] constexpr const std::optional<proton::duration>& connection_idle_timeout() const { return connection_idle_timeout_; }
@@ -313,6 +334,10 @@ namespace irods::plugin::rule_engine::audit_amqp
 		static constexpr const char* const KW_SASL_MECHANISMS = "mechanisms";
 		static constexpr const char* const KW_SASL_ALLOW_INSECURE = "allow_insecure";
 
+		static constexpr const char* const KW_TIMEOUT_WAKE_INTERVAL = "amqp_timeout_wake_interval";
+		static constexpr const char* const KW_CONTAINER_START_TIMEOUT = "amqp_container_start_timeout";
+		static constexpr const char* const KW_CONTAINER_STOP_TIMEOUT = "amqp_container_stop_timeout";
+		static constexpr const char* const KW_CONTAINER_THREAD_JOIN_TIMEOUT = "amqp_container_thread_join_timeout";
 		static constexpr const char* const KW_CONNECTION_MAX_FRAME_SIZE = "amqp_connection_max_frame_size";
 		static constexpr const char* const KW_CONNECTION_MAX_SESSIONS = "amqp_connection_max_sessions";
 		static constexpr const char* const KW_CONNECTION_IDLE_TIMEOUT = "amqp_connection_idle_timeout";
@@ -359,6 +384,10 @@ namespace irods::plugin::rule_engine::audit_amqp
 		std::optional<std::string> user_;
 		std::optional<std::string> password_;
 
+		std::chrono::milliseconds timeout_wake_interval_;
+		std::chrono::milliseconds container_start_timeout_;
+		std::chrono::milliseconds container_stop_timeout_;
+		std::chrono::milliseconds container_thread_join_timeout_;
 		std::optional<std::uint32_t> connection_max_frame_size_;
 		std::optional<std::uint16_t> connection_max_sessions_;
 		std::optional<proton::duration> connection_idle_timeout_;

@@ -1,0 +1,19 @@
+set(IRODS_TEST_TARGET test_int_interleave)
+
+set(
+  IRODS_TEST_SOURCE_FILES
+  "${CMAKE_CURRENT_LIST_DIR}/int_interleave.cpp"
+)
+
+set(
+  IRODS_TEST_LINK_LIBRARIES
+  
+)
+
+set(
+  IRODS_TEST_LINK_OBJLIBRARIES
+)
+
+set(
+  IRODS_TEST_INCLUDE_PATH
+)

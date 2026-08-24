@@ -132,6 +132,7 @@ def main():
     catch2_tests = [
         'test_b64enc',
         'test_config_load',
+        'test_int_interleave',
     ]
 
     python_tests_failed = []

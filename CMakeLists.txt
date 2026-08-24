@@ -85,7 +85,10 @@ set(
   "${CMAKE_CURRENT_SOURCE_DIR}/include/irods/private/audit_amqp.hpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/include/irods/private/audit_config.hpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/include/irods/private/audit_b64enc.hpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/include/irods/private/int_interleave.hpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/include/irods/private/proton_event.hpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/include/irods/private/proton_formatters.hpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/include/irods/private/proton_object_type.hpp"
 )
 set(
   ${IRODS_PLUGIN_FULL_NAME}_HEADERS_GENERATORS
@@ -143,7 +146,9 @@ target_link_libraries(
   fmt::fmt
   PRIVATE
   ${IRODS_EXTERNALS_FULLPATH_QPID_PROTON}/lib/libqpid-proton-cpp.so
+  ${IRODS_EXTERNALS_FULLPATH_BOOST}/lib/libboost_chrono.so
   ${IRODS_EXTERNALS_FULLPATH_BOOST}/lib/libboost_system.so
+  ${IRODS_EXTERNALS_FULLPATH_BOOST}/lib/libboost_thread.so
   ${IRODS_EXTERNALS_FULLPATH_BOOST}/lib/libboost_url.so
   ${CMAKE_DL_LIBS}
   )
